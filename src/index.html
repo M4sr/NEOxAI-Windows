@@ -1,0 +1,1018 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NEO x AI</title>
+<style>
+  :root{
+    --accent:#7c5dfa; --accent2:#5a3fd6; --cyan:#22b8e6;
+    --ok:#1db954; --warn:#f5a623; --bad:#e5484d;
+    --radius:16px; --radius-s:11px;
+  }
+  html[data-theme="light"]{
+    color-scheme:light;
+    --text:#241b3a; --muted:#6b5f8f; --faint:#9a8fc0;
+    --panel:rgba(255,255,255,.74); --panel2:rgba(255,255,255,.92);
+    --border:rgba(124,93,250,.16); --chip:rgba(124,93,250,.10);
+    --input:rgba(255,255,255,.9); --shadow:0 14px 36px rgba(80,50,180,.12);
+    --mica:linear-gradient(150deg,#f4efff 0%,#e7defe 42%,#f8f5ff 78%,#efe8ff 100%);
+    --bubble-ai:rgba(255,255,255,.92); --bubble-user:#7c5dfa;
+    --code-bg:#241b3a; --code-text:#ece7ff;
+  }
+  html[data-theme="dark"]{
+    color-scheme:dark;
+    --text:#f1edff; --muted:#b3a8d9; --faint:#7e72ad;
+    --panel:rgba(40,30,72,.66); --panel2:rgba(48,37,86,.92);
+    --border:rgba(157,123,255,.20); --chip:rgba(157,123,255,.14);
+    --input:rgba(30,22,56,.9); --shadow:0 14px 36px rgba(0,0,0,.35);
+    --mica:linear-gradient(150deg,#1b1233 0%,#241845 45%,#17102a 80%,#20153d 100%);
+    --bubble-ai:rgba(48,37,86,.92); --bubble-user:#6a4de0;
+    --code-bg:#120b24; --code-text:#ece7ff;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;
+    color:var(--text); background:var(--mica); overflow:hidden;
+    display:flex; flex-direction:column; font-size:14px;
+  }
+  ::-webkit-scrollbar{width:0;height:0}
+  *{scrollbar-width:none}
+  button{font-family:inherit;cursor:pointer}
+  input,select,textarea{font-family:inherit;color:var(--text)}
+  .glass{background:var(--panel);backdrop-filter:blur(20px) saturate(1.25);-webkit-backdrop-filter:blur(20px) saturate(1.25);border:1px solid var(--border)}
+  /* ---------- kerangka 3 kolom ---------- */
+  #app{flex:1;display:grid;grid-template-columns:264px 1fr 304px;gap:12px;padding:12px 12px 8px;min-height:0}
+  #app.no-right{grid-template-columns:264px 1fr}
+  #app.no-right #right{display:none}
+  #sidebar,#center,#right{border-radius:20px;box-shadow:var(--shadow);min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  #center{background:transparent;border:0;box-shadow:none;backdrop-filter:none}
+  .screen{display:none;flex:1;min-height:0;flex-direction:column;gap:12px;overflow-y:auto;padding:2px}
+  .screen>*{flex:none}
+  .screen.active{display:flex}
+  /* ---------- sidebar ---------- */
+  .brand{display:flex;align-items:center;gap:11px;padding:16px 16px 10px}
+  .brand svg{width:40px;height:40px;flex:none}
+  .brand h1{font-size:17px;margin:0;letter-spacing:.3px}
+  .brand p{margin:1px 0 0;font-size:11px;color:var(--muted)}
+  nav.menu{padding:6px 10px;display:flex;flex-direction:column;gap:3px}
+  nav.menu button{display:flex;align-items:center;gap:10px;border:0;background:transparent;color:var(--text);padding:9px 11px;border-radius:11px;font-size:13.5px;text-align:start}
+  nav.menu button:hover{background:var(--chip)}
+  nav.menu button.active{background:var(--accent);color:#fff;font-weight:600}
+  nav.menu .soon{margin-inline-start:auto;font-size:10px;background:var(--chip);color:var(--muted);padding:2px 7px;border-radius:99px}
+  nav.menu button.active .soon{background:rgba(255,255,255,.25);color:#fff}
+  .side-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 6px}
+  .side-head span{font-size:11px;font-weight:700;letter-spacing:.8px;color:var(--muted);text-transform:uppercase}
+  .side-head button{border:0;background:transparent;color:var(--accent);font-size:12px;font-weight:600}
+  #side-accounts{flex:1;overflow-y:auto;padding:2px 10px 8px;display:flex;flex-direction:column;gap:6px}
+  .acc-row{display:flex;align-items:center;gap:10px;padding:8px 9px;border-radius:13px;border:1px solid transparent;background:var(--panel2);cursor:pointer}
+  .acc-row:hover{border-color:var(--border)}
+  .acc-row.selected{border-color:var(--accent)}
+  .tile{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;flex:none;overflow:hidden}
+  .tile svg{width:20px;height:20px}
+  .acc-meta{flex:1;min-width:0}
+  .acc-meta b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .acc-meta small{color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+  .dot{width:8px;height:8px;border-radius:99px;flex:none}
+  .dot.siap{background:var(--ok)} .dot.belum_login{background:var(--warn)} .dot.galat{background:var(--bad)}
+  .tok-mini{font-size:10.5px;color:var(--muted);text-align:end;flex:none}
+  #btn-add-account{margin:8px 12px 14px;border:0;border-radius:13px;padding:11px;background:var(--accent);color:#fff;font-weight:700;font-size:13.5px}
+  #btn-add-account:hover{background:var(--accent2)}
+  /* ---------- komponen umum ---------- */
+  .card{border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+  .card h2{margin:0 0 4px;font-size:16px}
+  .card h3{margin:0 0 8px;font-size:13.5px}
+  .sub{color:var(--muted);font-size:12.5px;margin:0}
+  .btn{border:0;border-radius:11px;padding:9px 14px;background:var(--accent);color:#fff;font-weight:600;font-size:13px}
+  .btn:hover{background:var(--accent2)}
+  .btn.ghost{background:var(--chip);color:var(--accent2)}
+  html[data-theme="dark"] .btn.ghost{color:#c9b8ff}
+  .btn.danger{background:rgba(229,72,77,.14);color:var(--bad)}
+  .btn.small{padding:6px 10px;font-size:12px;border-radius:9px}
+  .btn:disabled{opacity:.5;cursor:default}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .chip{border:1px solid var(--border);background:var(--panel2);color:var(--text);border-radius:99px;padding:5px 12px;font-size:12px}
+  .chip.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .field{display:flex;flex-direction:column;gap:5px;margin-bottom:11px}
+  .field label{font-size:12px;font-weight:600;color:var(--muted)}
+  .field input,.field select,.field textarea{background:var(--input);border:1px solid var(--border);border-radius:11px;padding:9px 11px;font-size:13.5px;outline:none;width:100%}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent)}
+  .hint{font-size:11.5px;color:var(--faint)}
+  .bar{height:7px;border-radius:99px;background:var(--chip);overflow:hidden}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--cyan));border-radius:99px;transition:width .4s}
+  /* ---------- beranda ---------- */
+  .hero{position:relative;overflow:hidden}
+  .hero-top{display:grid;grid-template-columns:auto 1fr 1fr;gap:14px;align-items:center}
+  .ring-wrap{position:relative;width:118px;height:118px}
+  .ring-wrap svg{transform:rotate(-90deg)}
+  .ring-num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring-num b{font-size:26px;line-height:1}
+  .ring-num small{color:var(--muted);font-size:10.5px}
+  .hero-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stat{background:var(--panel2);border:1px solid var(--border);border-radius:14px;padding:12px 14px}
+  .stat b{font-size:21px;display:block}
+  .stat small{color:var(--muted);font-size:11.5px}
+  .hero-fav{text-align:center;margin-top:12px}
+  .hero-fav .fav-list{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:7px}
+  .fav-item{display:flex;align-items:center;gap:7px;background:var(--panel2);border:1px solid var(--border);border-radius:99px;padding:5px 12px 5px 6px;font-size:12.5px}
+  .graph-card{padding:14px 16px 10px}
+  .graph-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px}
+  .legend{display:flex;gap:14px;font-size:11.5px;color:var(--muted)}
+  .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-inline-end:5px}
+  #sys-graph{width:100%;height:150px;display:block}
+  .grid-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+  .acc-card{display:flex;flex-direction:column;gap:9px}
+  .acc-card .head{display:flex;gap:10px;align-items:center}
+  .quick{display:flex;gap:10px;justify-content:center;padding:4px 0 2px}
+  .quick button{display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:transparent;color:var(--text);font-size:11.5px;padding:6px 10px;border-radius:12px}
+  .quick button:hover{background:var(--chip)}
+  .quick .q-ico{width:42px;height:42px;border-radius:14px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:18px}
+  /* ---------- chat ---------- */
+  .chat-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .chat-head select{background:var(--input);border:1px solid var(--border);border-radius:11px;padding:8px 10px;font-size:13px;max-width:230px}
+  #chat-messages{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:6px 2px;min-height:180px}
+  .bubble{max-width:88%;padding:11px 14px;border-radius:17px;line-height:1.55;font-size:13.5px;word-break:break-word;white-space:pre-wrap}
+  .bubble.user{align-self:flex-end;background:var(--bubble-user);color:#fff;border-bottom-right-radius:6px}
+  .bubble.ai{align-self:flex-start;background:var(--bubble-ai);border:1px solid var(--border);border-bottom-left-radius:6px}
+  .bubble .who{font-size:10.5px;font-weight:700;opacity:.75;display:block;margin-bottom:4px}
+  .bubble pre{background:var(--code-bg);color:var(--code-text);border-radius:11px;padding:11px 12px;overflow-x:auto;white-space:pre;font-size:12.5px;position:relative;margin:8px 0}
+  .bubble pre .copy{position:absolute;top:7px;inset-inline-end:7px;border:0;border-radius:8px;background:rgba(255,255,255,.16);color:#fff;font-size:11px;padding:4px 9px}
+  .bubble code{font-family:Consolas,"Cascadia Mono",monospace}
+  .typing{display:inline-flex;gap:4px;padding:4px 2px}
+  .typing i{width:7px;height:7px;border-radius:99px;background:var(--accent);animation:tp 1s infinite}
+  .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+  @keyframes tp{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+  .approval-card{border:1.5px solid var(--warn);border-radius:15px;padding:13px 14px;background:var(--panel2);align-self:stretch}
+  .approval-card.blocked{border-color:var(--bad)}
+  .approval-card h4{margin:0 0 5px;font-size:13.5px}
+  .approval-card p{margin:0 0 9px;color:var(--muted);font-size:12.5px;line-height:1.5}
+  .chat-inputbar{display:flex;gap:8px;align-items:flex-end}
+  .chat-inputbar textarea{flex:1;background:var(--input);border:1px solid var(--border);border-radius:14px;padding:11px 13px;font-size:13.5px;resize:none;min-height:44px;max-height:130px;outline:none}
+  .chat-inputbar textarea:focus{border-color:var(--accent)}
+  .icon-btn{width:44px;height:44px;border-radius:13px;border:1px solid var(--border);background:var(--panel2);font-size:17px;color:var(--text);flex:none}
+  .send-btn{width:44px;height:44px;border-radius:13px;border:0;background:var(--accent);color:#fff;font-size:17px;flex:none}
+  .attach-chip{display:inline-flex;gap:7px;align-items:center;background:var(--chip);border-radius:99px;padding:5px 11px;font-size:12px}
+  .attach-chip button{border:0;background:transparent;color:var(--bad);font-weight:700}
+  /* ---------- akun / katalog ---------- */
+  .svc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:9px}
+  .svc{border:1.5px solid var(--border);background:var(--panel2);border-radius:14px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:12px;color:var(--text)}
+  .svc:hover{border-color:var(--accent)}
+  .svc.selected{border-color:var(--accent);background:var(--chip)}
+  .svc .tile{width:40px;height:40px;border-radius:12px;font-size:17px}
+  .preset-list{display:flex;flex-wrap:wrap;gap:7px}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:1100px){.two-col{grid-template-columns:1fr}}
+  /* ---------- cookies ---------- */
+  .session-scroll{max-height:264px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding-inline-end:2px}
+  .session{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--border);border-radius:13px;padding:9px 11px}
+  .steps{display:flex;flex-direction:column;gap:9px}
+  .step{display:flex;gap:11px;align-items:flex-start}
+  .step .n{width:24px;height:24px;border-radius:99px;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;flex:none}
+  .step p{margin:2px 0 0;font-size:12.5px;color:var(--muted);line-height:1.5}
+  /* ---------- saya ---------- */
+  .seg{display:inline-flex;background:var(--chip);border-radius:12px;padding:3px;gap:3px}
+  .seg button{border:0;background:transparent;color:var(--text);padding:7px 16px;border-radius:9px;font-size:13px}
+  .seg button.active{background:var(--panel2);font-weight:700;box-shadow:0 2px 8px rgba(80,50,180,.15)}
+  .lang-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+  @media (max-width:1100px){.lang-grid{grid-template-columns:repeat(2,1fr)}}
+  .lang-card{border:1.5px solid var(--border);background:var(--panel2);border-radius:14px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text)}
+  .lang-card.active{border-color:var(--accent);background:var(--chip)}
+  .lang-card .flag{font-size:24px;line-height:1}
+  .lang-name{direction:ltr;unicode-bidi:isolate;font-size:12.5px;font-weight:600}
+  .switch{position:relative;width:46px;height:26px;flex:none}
+  .switch input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer}
+  .switch i{position:absolute;inset:0;background:var(--chip);border:1px solid var(--border);border-radius:99px;transition:.2s;pointer-events:none}
+  .switch i::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:20px;height:20px;border-radius:99px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:.2s}
+  .switch input:checked + i{background:var(--accent)}
+  .switch input:checked + i::after{transform:translateX(20px)}
+  html[dir="rtl"] .switch input:checked + i::after{transform:translateX(-20px)}
+  /* ---------- panel kanan ---------- */
+  .right-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px}
+  .right-head b{font-size:13px}
+  .right-head button{border:0;background:var(--chip);border-radius:9px;width:28px;height:28px;color:var(--text)}
+  #right-body{flex:1;overflow-y:auto;padding:4px 14px 14px;display:flex;flex-direction:column;gap:12px}
+  .tok-row{background:var(--panel2);border:1px solid var(--border);border-radius:13px;padding:10px 12px}
+  .tok-row .top{display:flex;gap:8px;align-items:center;margin-bottom:7px}
+  .tok-row .top b{flex:1;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tok-row small{color:var(--muted);font-size:11px}
+  .log-list{display:flex;flex-direction:column;gap:6px}
+  .log-item{font-size:11.5px;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:7px 9px;line-height:1.45}
+  .log-item b{color:var(--accent2)}
+  html[data-theme="dark"] .log-item b{color:#c9b8ff}
+  /* ---------- status bar & toast ---------- */
+  #statusbar{display:flex;align-items:center;gap:16px;padding:5px 16px;font-size:11.5px;color:var(--muted);border-top:1px solid var(--border);background:var(--panel);backdrop-filter:blur(16px)}
+  #statusbar .sp{flex:1}
+  #statusbar button{border:0;background:transparent;color:var(--accent);font-size:11.5px;font-weight:600}
+  #toast{position:fixed;top:14px;left:50%;transform:translate(-50%,-70px);background:#17102a;color:#fff;border-radius:99px;padding:10px 18px;font-size:13px;z-index:99;transition:transform .35s cubic-bezier(.2,.9,.3,1.2);max-width:88vw;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.3)}
+  #toast.show{transform:translate(-50%,0)}
+  #toast.err{background:#5c1620}
+  .empty{padding:22px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
+  /* ---------- responsif ---------- */
+  @media (max-width:1060px){
+    #app{grid-template-columns:218px 1fr}
+    #right{position:fixed;top:12px;bottom:40px;inset-inline-end:12px;width:300px;z-index:40;transform:translateX(115%);transition:transform .25s}
+    html[dir="rtl"] #right{transform:translateX(-115%)}
+    #app.right-open #right{transform:translateX(0)}
+    #app.no-right #right{display:flex}
+    .hero-top{grid-template-columns:auto 1fr}
+    .hero-stats{grid-column:1/-1}
+    .tok-mini{display:none}
+  }
+</style>
+</head>
+<body>
+<div id="toast" role="status"></div>
+<div id="app">
+  <!-- ================= SIDEBAR ================= -->
+  <aside id="sidebar" class="glass">
+    <div class="brand">
+      <svg viewBox="0 0 100 100" role="img" aria-label="Logo NEO x AI">
+        <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9d7bff"/><stop offset="1" stop-color="#5a3fd6"/></linearGradient></defs>
+        <path d="M50 4 88 26v48L50 96 12 74V26Z" fill="url(#lg)"/>
+        <path d="M34 68V32l32 36V32" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div><h1>NEO x AI</h1><p data-i18n="brand_sub">Pusat kendali akun AI</p></div>
+    </div>
+    <nav class="menu" id="main-menu">
+      <button data-screen="beranda" class="active">⌂ <span data-i18n="nav_home">Beranda</span></button>
+      <button data-screen="grup">◈ <span data-i18n="nav_group">Grup AI</span><span class="soon" data-i18n="soon">segera</span></button>
+      <button data-screen="chat">✦ <span data-i18n="nav_chat">Chat AI</span></button>
+      <button data-screen="cookies">⬢ <span data-i18n="nav_cookies">Cookies</span></button>
+      <button data-screen="saya">◎ <span data-i18n="nav_me">Saya</span></button>
+    </nav>
+    <div class="side-head"><span data-i18n="accounts">Akun</span><button id="btn-manage" data-i18n="manage">Kelola</button></div>
+    <div id="side-accounts"></div>
+    <button id="btn-add-account" data-i18n="add_account">+ Tambah Akun</button>
+  </aside>
+
+  <!-- ================= TENGAH ================= -->
+  <main id="center">
+    <!-- BERANDA -->
+    <section class="screen active" id="screen-beranda">
+      <div class="card glass hero">
+        <div class="hero-top">
+          <div class="ring-wrap">
+            <svg width="118" height="118"><circle cx="59" cy="59" r="50" fill="none" stroke="rgba(124,93,250,.15)" stroke-width="11"/><circle id="ring-fg" cx="59" cy="59" r="50" fill="none" stroke="#7c5dfa" stroke-width="11" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314"/></svg>
+            <div class="ring-num"><b id="ring-pct">0%</b><small data-i18n="ready_sessions">sesi siap</small></div>
+          </div>
+          <div>
+            <h2 data-i18n="control_center">PUSAT KENDALI</h2>
+            <p class="sub" id="hero-sub">Memuat akun…</p>
+            <div class="quick" style="justify-content:flex-start;padding-top:10px">
+              <button data-goto="chat"><span class="q-ico">✦</span><span data-i18n="nav_chat">Chat AI</span></button>
+              <button data-goto="akun"><span class="q-ico">+</span><span data-i18n="add_account2">Tambah Akun</span></button>
+              <button data-goto="cookies"><span class="q-ico">⬢</span><span data-i18n="nav_cookies">Cookies</span></button>
+              <button id="qa-refresh"><span class="q-ico">↻</span><span data-i18n="refresh_quota">Segarkan Kuota</span></button>
+            </div>
+          </div>
+          <div class="hero-stats">
+            <div class="stat"><b id="stat-accounts">0</b><small data-i18n="accounts">Akun</small></div>
+            <div class="stat"><b id="stat-ready">0</b><small data-i18n="ready_sessions2">Sesi siap</small></div>
+          </div>
+        </div>
+        <div class="hero-fav">
+          <small style="color:var(--muted);font-weight:700;letter-spacing:.6px" data-i18n="favorites">FAVORIT</small>
+          <div class="fav-list" id="fav-list"></div>
+        </div>
+      </div>
+      <div class="card glass graph-card">
+        <div class="graph-head">
+          <b style="font-size:13px" data-i18n="device_graph">Perangkat — realtime</b>
+          <div class="legend">
+            <span><i style="background:#7c5dfa"></i><span data-i18n="ram">RAM</span> <b id="ram-now">–</b></span>
+            <span><i style="background:#22b8e6"></i>CPU <b id="cpu-now">–</b></span>
+            <span id="app-ram"></span>
+          </div>
+        </div>
+        <canvas id="sys-graph" width="900" height="300"></canvas>
+      </div>
+      <div class="grid-cards" id="home-accounts"></div>
+    </section>
+
+    <!-- GRUP AI (segera) -->
+    <section class="screen" id="screen-grup">
+      <div class="card glass">
+        <h2 data-i18n="nav_group">Grup AI</h2>
+        <p class="sub" data-i18n="group_soon">Grup AI (Paralel, Review, A2A Relay, Komandan) hadir di Fase 2 Windows. Fondasi akun dan kanal Muse di Fase 1 ini yang akan menggerakkannya.</p>
+      </div>
+      <div class="grid-cards">
+        <div class="card glass"><h3>Komandan</h3><p class="sub" data-i18n="group_komandan">Satu komandan membagi tugas ke anggota, hasil dirangkum otomatis.</p></div>
+        <div class="card glass"><h3>Paralel</h3><p class="sub" data-i18n="group_paralel">Semua anggota menjawab bersamaan, bandingkan hasilnya.</p></div>
+        <div class="card glass"><h3>Review</h3><p class="sub" data-i18n="group_review">Anggota saling meninjau dan memperbaiki jawaban.</p></div>
+      </div>
+    </section>
+
+    <!-- CHAT AI -->
+    <section class="screen" id="screen-chat">
+      <div class="card glass" style="display:flex;flex-direction:column;flex:1;min-height:0">
+        <div class="chat-head">
+          <select id="chat-account" aria-label="Akun chat"></select>
+          <select id="chat-model" aria-label="Model chat"></select>
+          <span class="sub" id="chat-status"></span>
+        </div>
+        <div id="chat-messages"></div>
+        <div id="attach-row" class="row" style="margin-bottom:7px"></div>
+        <div class="chat-inputbar">
+          <button class="icon-btn" id="btn-attach" title="Lampirkan dokumen">＋</button>
+          <textarea id="chat-input" rows="1" data-i18n-ph="chat_ph" placeholder="Tulis pesan… (Enter kirim, Shift+Enter baris baru)"></textarea>
+          <button class="send-btn" id="btn-send" title="Kirim">➤</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- AKUN / TAMBAH AKUN -->
+    <section class="screen" id="screen-akun">
+      <div class="card glass">
+        <h2 data-i18n="my_accounts">Akun saya</h2>
+        <p class="sub" data-i18n="my_accounts_sub">Login web per akun tersimpan di profil terpisah. Tekan "Saya sudah login" sesudah masuk di jendela login.</p>
+        <div class="grid-cards" id="manage-accounts" style="margin-top:12px"></div>
+      </div>
+      <div class="card glass">
+        <h2 data-i18n="add_account2">Tambah Akun</h2>
+        <p class="sub" data-i18n="add_sub">Pilih layanan untuk akun web/Muse, atau preset API &amp; CLI Agent di bawah.</p>
+        <h3 style="margin-top:14px" data-i18n="services">Layanan</h3>
+        <div class="svc-grid" id="svc-grid"></div>
+        <div class="row" style="margin-top:12px">
+          <div class="field" style="flex:1;margin:0"><label data-i18n="account_name">Nama akun</label><input id="svc-name" placeholder="mis. Muse utama"></div>
+          <button class="btn" id="btn-add-service" data-i18n="add_and_login">Tambah &amp; Login</button>
+        </div>
+      </div>
+      <div class="card glass">
+        <h3 data-i18n="api_cli">API / CLI Agent</h3>
+        <div class="row" style="margin-bottom:10px">
+          <button class="chip active" id="tab-preset-api">API</button>
+          <button class="chip" id="tab-preset-cli">CLI Agent</button>
+        </div>
+        <div class="preset-list" id="preset-list"></div>
+        <div class="two-col" style="margin-top:14px">
+          <div>
+            <div class="field"><label data-i18n="account_name">Nama akun</label><input id="api-name" placeholder="mis. OpenRouter saya"></div>
+            <div class="field"><label>Base URL</label><input id="api-base" placeholder="https://…/v1"><span class="hint" data-i18n="base_hint">HTTPS untuk host publik; HTTP hanya localhost/LAN/Tailscale.</span></div>
+            <div class="field"><label data-i18n="api_key">Kunci API</label><input id="api-key" type="password" placeholder="sk-…"></div>
+          </div>
+          <div>
+            <div class="field"><label>Model</label><div class="row"><input id="api-model" style="flex:1" placeholder="nama model"><select id="api-model-list" style="flex:1;display:none"></select></div></div>
+            <div class="row">
+              <button class="btn ghost" id="btn-fetch-models" data-i18n="fetch_models">Ambil Model</button>
+              <button class="btn ghost" id="btn-test-conn" data-i18n="test_conn">Uji Koneksi</button>
+            </div>
+            <p class="hint" id="api-test-result" style="margin-top:9px"></p>
+            <button class="btn" id="btn-add-api" style="margin-top:6px" data-i18n="save_account">Simpan Akun</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COOKIES -->
+    <section class="screen" id="screen-cookies">
+      <div class="card glass">
+        <h2 data-i18n="saved_sessions">Sesi tersimpan</h2>
+        <p class="sub" data-i18n="sessions_sub">Cookie login tiap akun tersimpan aman di vault terenkripsi perangkat ini.</p>
+        <div class="row" style="margin:12px 0 10px">
+          <input id="cookie-search" style="flex:1;background:var(--input);border:1px solid var(--border);border-radius:11px;padding:9px 12px" data-i18n-ph="search_ph" placeholder="Cari akun / layanan…">
+        </div>
+        <div class="row" id="cookie-chips" style="margin-bottom:11px"></div>
+        <div class="session-scroll" id="session-list"></div>
+      </div>
+      <div class="card glass">
+        <h3 data-i18n="guide">Panduan</h3>
+        <div class="steps">
+          <div class="step"><span class="n">1</span><p data-i18n="ck1">Tekan Tambah Akun, pilih layanan (mis. Muse), beri nama akun.</p></div>
+          <div class="step"><span class="n">2</span><p data-i18n="ck2">Jendela login terbuka dengan profil terpisah per akun — masuk seperti biasa, termasuk verifikasi email/CAPTCHA olehmu sendiri.</p></div>
+          <div class="step"><span class="n">3</span><p data-i18n="ck3">Sesudah masuk, kembali ke NEO x AI dan tekan "Saya sudah login". Cookie sesi dibaca dan disimpan terenkripsi.</p></div>
+          <div class="step"><span class="n">4</span><p data-i18n="ck4">Status akun berubah jadi "siap" dan token tersisa tampil di panel kanan.</p></div>
+          <div class="step"><span class="n">5</span><p data-i18n="ck5">Satu akun satu profil: login akun kedua tidak menimpa akun pertama.</p></div>
+          <div class="step"><span class="n">6</span><p data-i18n="ck6">Bila sesi kedaluwarsa, status kembali "belum login" — ulangi langkah 2–3.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SAYA -->
+    <section class="screen" id="screen-saya">
+      <div class="card glass">
+        <h2 data-i18n="nav_me">Saya</h2>
+        <div class="two-col" style="margin-top:10px">
+          <div>
+            <div class="field"><label data-i18n="theme">Tema</label>
+              <div class="seg" id="theme-seg"><button data-theme-val="light" data-i18n="light">Terang</button><button data-theme-val="dark" data-i18n="dark">Gelap</button></div>
+            </div>
+            <div class="field"><label data-i18n="language">Bahasa</label>
+              <div class="lang-grid" id="lang-grid"></div>
+            </div>
+            <div class="row" style="justify-content:space-between">
+              <div><b style="font-size:13px" data-i18n="auto_approve">Persetujuan otomatis</b><p class="hint" data-i18n="auto_approve_hint">Kartu biasa diizinkan sekali otomatis &amp; tercatat. Pembayaran, hapus data, kata sandi, OTP, dan keluar akun selalu manual.</p></div>
+              <label class="switch"><input type="checkbox" id="auto-approve"><i></i></label>
+            </div>
+          </div>
+          <div>
+            <div class="field"><label data-i18n="stats">Statistik ringkas</label>
+              <div class="hero-stats">
+                <div class="stat"><b id="me-accounts">0</b><small data-i18n="accounts">Akun</small></div>
+                <div class="stat"><b id="me-ready">0</b><small data-i18n="ready_sessions2">Sesi siap</small></div>
+                <div class="stat"><b id="me-tokens">0</b><small data-i18n="tokens_used">Token terpakai</small></div>
+                <div class="stat"><b id="me-logs">0</b><small data-i18n="approval_logs">Log persetujuan</small></div>
+              </div>
+            </div>
+            <div class="field"><label data-i18n="backup">Cadangan .neox</label>
+              <input id="neox-pass" type="password" data-i18n-ph="neox_pass_ph" placeholder="Kata sandi .neox">
+              <div class="row" style="margin-top:8px">
+                <button class="btn ghost" id="btn-import" data-i18n="import">Impor .neox</button>
+                <button class="btn ghost" id="btn-export" data-i18n="export">Ekspor .neox</button>
+              </div>
+              <p class="hint" data-i18n="neox_hint">Berkas .neox kompatibel dengan NEO x AI Android. Kata sandi terlupa tidak bisa dipulihkan.</p>
+            </div>
+            <div class="field"><label data-i18n="diagnostics">Diagnostik kanal</label>
+              <div class="row">
+                <button class="btn ghost small" id="btn-kanal-status">Status</button>
+                <button class="btn ghost small" id="btn-kanal-vektor">Vektor Noise</button>
+                <button class="btn ghost small" id="btn-kanal-lokal">Responder lokal</button>
+              </div>
+              <p class="hint" id="kanal-out" style="white-space:pre-wrap"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= PANEL KANAN ================= -->
+  <aside id="right" class="glass">
+    <div class="right-head"><b data-i18n="tokens_status">Token &amp; Status</b><button id="btn-hide-right" title="Sembunyikan panel">›</button></div>
+    <div id="right-body">
+      <div id="right-tokens" style="display:flex;flex-direction:column;gap:8px"></div>
+      <div>
+        <b style="font-size:12.5px" data-i18n="approval_log_title">Log persetujuan</b>
+        <div class="log-list" id="approval-log" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<footer id="statusbar">
+  <span id="sb-version">NEO x AI</span>
+  <span id="sb-ready"></span>
+  <span id="sb-ram"></span>
+  <span class="sp"></span>
+  <span id="sb-mode"></span>
+  <button id="btn-toggle-right" data-i18n="panel">Panel</button>
+</footer>
+<input type="file" id="demo-file" hidden>
+<script>
+"use strict";
+/* ================= NEO x AI Windows Fase 1 =================
+   Berbicara ke Tauri commands; bila Tauri API tidak ada (dibuka di
+   browser biasa) memakai mode demo dengan data contoh + streaming
+   simulasi supaya render bisa diperiksa. */
+const TAURI = window.__TAURI__ || null;
+const invokeRaw = TAURI && TAURI.core && TAURI.core.invoke;
+const DEMO = !invokeRaw;
+
+/* ---------- i18n ---------- */
+const I18N = {
+  id:{brand_sub:"Pusat kendali akun AI",nav_home:"Beranda",nav_group:"Grup AI",nav_chat:"Chat AI",nav_cookies:"Cookies",nav_me:"Saya",soon:"segera",accounts:"Akun",manage:"Kelola",add_account:"+ Tambah Akun",add_account2:"Tambah Akun",ready_sessions:"sesi siap",ready_sessions2:"Sesi siap",control_center:"PUSAT KENDALI",refresh_quota:"Segarkan Kuota",favorites:"FAVORIT",device_graph:"Perangkat — realtime",ram:"RAM",group_soon:"Grup AI (Paralel, Review, A2A Relay, Komandan) hadir di Fase 2 Windows. Fondasi akun dan kanal Muse di Fase 1 ini yang akan menggerakkannya.",group_komandan:"Satu komandan membagi tugas ke anggota, hasil dirangkum otomatis.",group_paralel:"Semua anggota menjawab bersamaan, bandingkan hasilnya.",group_review:"Anggota saling meninjau dan memperbaiki jawaban.",chat_ph:"Tulis pesan… (Enter kirim, Shift+Enter baris baru)",my_accounts:"Akun saya",my_accounts_sub:"Login web per akun tersimpan di profil terpisah. Tekan \"Saya sudah login\" sesudah masuk di jendela login.",add_sub:"Pilih layanan untuk akun web/Muse, atau preset API & CLI Agent di bawah.",services:"Layanan",account_name:"Nama akun",add_and_login:"Tambah & Login",api_cli:"API / CLI Agent",base_hint:"HTTPS untuk host publik; HTTP hanya localhost/LAN/Tailscale.",api_key:"Kunci API",fetch_models:"Ambil Model",test_conn:"Uji Koneksi",save_account:"Simpan Akun",saved_sessions:"Sesi tersimpan",sessions_sub:"Cookie login tiap akun tersimpan aman di vault terenkripsi perangkat ini.",search_ph:"Cari akun / layanan…",guide:"Panduan",ck1:"Tekan Tambah Akun, pilih layanan (mis. Muse), beri nama akun.",ck2:"Jendela login terbuka dengan profil terpisah per akun — masuk seperti biasa, termasuk verifikasi email/CAPTCHA olehmu sendiri.",ck3:"Sesudah masuk, kembali ke NEO x AI dan tekan \"Saya sudah login\". Cookie sesi dibaca dan disimpan terenkripsi.",ck4:"Status akun berubah jadi \"siap\" dan token tersisa tampil di panel kanan.",ck5:"Satu akun satu profil: login akun kedua tidak menimpa akun pertama.",ck6:"Bila sesi kedaluwarsa, status kembali \"belum login\" — ulangi langkah 2–3.",theme:"Tema",light:"Terang",dark:"Gelap",language:"Bahasa",auto_approve:"Persetujuan otomatis",auto_approve_hint:"Kartu biasa diizinkan sekali otomatis & tercatat. Pembayaran, hapus data, kata sandi, OTP, dan keluar akun selalu manual.",stats:"Statistik ringkas",tokens_used:"Token terpakai",approval_logs:"Log persetujuan",backup:"Cadangan .neox",neox_pass_ph:"Kata sandi .neox",import:"Impor .neox",export:"Ekspor .neox",neox_hint:"Berkas .neox kompatibel dengan NEO x AI Android. Kata sandi terlupa tidak bisa dipulihkan.",diagnostics:"Diagnostik kanal",tokens_status:"Token & Status",approval_log_title:"Log persetujuan",panel:"Panel"},
+  en:{brand_sub:"AI account control center",nav_home:"Home",nav_group:"AI Groups",nav_chat:"AI Chat",nav_cookies:"Cookies",nav_me:"Me",soon:"soon",accounts:"Accounts",manage:"Manage",add_account:"+ Add Account",add_account2:"Add Account",ready_sessions:"ready sessions",ready_sessions2:"Ready sessions",control_center:"CONTROL CENTER",refresh_quota:"Refresh Quota",favorites:"FAVORITES",device_graph:"Device — realtime",ram:"RAM",group_soon:"AI Groups (Parallel, Review, A2A Relay, Commander) arrive in Windows Phase 2. This Phase 1 account and Muse channel foundation will power them.",group_komandan:"One commander splits tasks across members; results are summarized automatically.",group_paralel:"All members answer at once; compare the results.",group_review:"Members review and improve each other's answers.",chat_ph:"Write a message… (Enter to send, Shift+Enter new line)",my_accounts:"My accounts",my_accounts_sub:"Web logins are kept in a separate profile per account. Press \"I'm logged in\" after signing in.",add_sub:"Pick a service for a web/Muse account, or an API & CLI Agent preset below.",services:"Services",account_name:"Account name",add_and_login:"Add & Log in",api_cli:"API / CLI Agent",base_hint:"HTTPS for public hosts; HTTP only localhost/LAN/Tailscale.",api_key:"API key",fetch_models:"Fetch Models",test_conn:"Test Connection",save_account:"Save Account",saved_sessions:"Saved sessions",sessions_sub:"Each account's login cookie is stored safely in this device's encrypted vault.",search_ph:"Search accounts / services…",guide:"Guide",ck1:"Press Add Account, pick a service (e.g. Muse), name the account.",ck2:"A login window opens with a separate profile per account — sign in as usual, including your own email/CAPTCHA verification.",ck3:"After signing in, return to NEO x AI and press \"I'm logged in\". The session cookie is read and stored encrypted.",ck4:"The account status becomes \"ready\" and remaining tokens appear in the right panel.",ck5:"One account, one profile: signing into a second account never overwrites the first.",ck6:"If a session expires, status returns to \"not logged in\" — repeat steps 2–3.",theme:"Theme",light:"Light",dark:"Dark",language:"Language",auto_approve:"Auto-approve",auto_approve_hint:"Ordinary cards are allowed once automatically & logged. Payments, data deletion, passwords, OTP, and sign-out are always manual.",stats:"Quick stats",tokens_used:"Tokens used",approval_logs:"Approval logs",backup:".neox backup",neox_pass_ph:".neox password",import:"Import .neox",export:"Export .neox",neox_hint:".neox files are compatible with NEO x AI Android. A forgotten password cannot be recovered.",diagnostics:"Channel diagnostics",tokens_status:"Tokens & Status",approval_log_title:"Approval log",panel:"Panel"},
+  ar:{brand_sub:"مركز التحكم في حسابات الذكاء الاصطناعي",nav_home:"الرئيسية",nav_group:"مجموعات AI",nav_chat:"محادثة AI",nav_cookies:"الكوكيز",nav_me:"حسابي",soon:"قريبًا",accounts:"الحسابات",manage:"إدارة",add_account:"+ إضافة حساب",add_account2:"إضافة حساب",ready_sessions:"جلسات جاهزة",ready_sessions2:"جلسات جاهزة",control_center:"مركز التحكم",refresh_quota:"تحديث الحصة",favorites:"المفضلة",device_graph:"الجهاز — مباشر",ram:"الذاكرة",group_soon:"تصل مجموعات AI في المرحلة الثانية من ويندوز.",group_komandan:"قائد واحد يقسم المهام على الأعضاء.",group_paralel:"يجيب جميع الأعضاء معًا.",group_review:"يراجع الأعضاء إجابات بعضهم.",chat_ph:"اكتب رسالة…",my_accounts:"حساباتي",my_accounts_sub:"تسجيلات الدخول محفوظة في ملف منفصل لكل حساب.",add_sub:"اختر خدمة أو إعداد API جاهزًا.",services:"الخدمات",account_name:"اسم الحساب",add_and_login:"إضافة وتسجيل دخول",api_cli:"API / CLI Agent",base_hint:"HTTPS للمضيفين العامين.",api_key:"مفتاح API",fetch_models:"جلب النماذج",test_conn:"اختبار الاتصال",save_account:"حفظ الحساب",saved_sessions:"الجلسات المحفوظة",sessions_sub:"كوكيز تسجيل الدخول محفوظة مشفرة.",search_ph:"ابحث عن حساب…",guide:"الدليل",ck1:"اضغط إضافة حساب واختر خدمة.",ck2:"تفتح نافذة تسجيل دخول منفصلة لكل حساب.",ck3:"بعد الدخول اضغط «لقد سجلت الدخول».",ck4:"تصبح الحالة «جاهز».",ck5:"حساب واحد، ملف واحد.",ck6:"عند انتهاء الجلسة كرر الخطوات.",theme:"المظهر",light:"فاتح",dark:"داكن",language:"اللغة",auto_approve:"الموافقة التلقائية",auto_approve_hint:"البطاقات الحساسة دائمًا يدوية.",stats:"إحصائيات",tokens_used:"الرموز المستخدمة",approval_logs:"سجلات الموافقة",backup:"نسخة .neox",neox_pass_ph:"كلمة مرور .neox",import:"استيراد .neox",export:"تصدير .neox",neox_hint:"متوافق مع أندرويد.",diagnostics:"تشخيص القناة",tokens_status:"الرموز والحالة",approval_log_title:"سجل الموافقة",panel:"اللوحة"},
+  ja:{brand_sub:"AIアカウント管理センター",nav_home:"ホーム",nav_group:"AIグループ",nav_chat:"AIチャット",nav_cookies:"Cookie",nav_me:"マイページ",soon:"近日",accounts:"アカウント",manage:"管理",add_account:"+ アカウント追加",add_account2:"アカウント追加",ready_sessions:"準備完了セッション",ready_sessions2:"準備完了",control_center:"コントロールセンター",refresh_quota:"クォータ更新",favorites:"お気に入り",device_graph:"デバイス — リアルタイム",ram:"RAM",group_soon:"AIグループはWindowsフェーズ2で登場します。",group_komandan:"指揮官がタスクを分割します。",group_paralel:"全員が同時に回答します。",group_review:"互いにレビューします。",chat_ph:"メッセージを入力…",my_accounts:"マイアカウント",my_accounts_sub:"ログインはアカウントごとに分離されます。",add_sub:"サービスまたはAPIプリセットを選択。",services:"サービス",account_name:"アカウント名",add_and_login:"追加してログイン",api_cli:"API / CLI Agent",base_hint:"公開ホストはHTTPS必須。",api_key:"APIキー",fetch_models:"モデル取得",test_conn:"接続テスト",save_account:"保存",saved_sessions:"保存済みセッション",sessions_sub:"Cookieは暗号化保存されます。",search_ph:"検索…",guide:"ガイド",ck1:"アカウント追加を押す。",ck2:"専用ログインウィンドウが開きます。",ck3:"ログイン後「ログイン済み」を押す。",ck4:"ステータスが準備完了に。",ck5:"1アカウント1プロファイル。",ck6:"期限切れなら繰り返す。",theme:"テーマ",light:"ライト",dark:"ダーク",language:"言語",auto_approve:"自動承認",auto_approve_hint:"機密カードは常に手動です。",stats:"統計",tokens_used:"使用トークン",approval_logs:"承認ログ",backup:".neoxバックアップ",neox_pass_ph:".neoxパスワード",import:".neoxインポート",export:".neoxエクスポート",neox_hint:"Android版と互換。",diagnostics:"チャネル診断",tokens_status:"トークンと状態",approval_log_title:"承認ログ",panel:"パネル"}
+};
+const LANGS = [
+  {code:"id", flag:"🇮🇩", name:"Bahasa Indonesia"},
+  {code:"en", flag:"🇬🇧", name:"English"},
+  {code:"ar", flag:"🇸🇦", name:"العربية"},
+  {code:"ja", flag:"🇯🇵", name:"日本語"}
+];
+function t(key){ const d = I18N[S.settings.lang] || I18N.id; return d[key] || I18N.id[key] || key; }
+
+/* ---------- data demo ---------- */
+const DEMO_SERVICES = [
+  {id:"muse",name:"Muse",glyph:"N",color:"#7c5dfa",login_url:"https://muse.ai",kind:"muse"},
+  {id:"chatgpt",name:"ChatGPT",glyph:"✳",color:"#10a37f",login_url:"https://chatgpt.com",kind:"web"},
+  {id:"claude",name:"Claude",glyph:"✺",color:"#d97757",login_url:"https://claude.ai",kind:"web"},
+  {id:"gemini",name:"Gemini",glyph:"✦",color:"#4285f4",login_url:"https://gemini.google.com",kind:"web"},
+  {id:"deepseek",name:"DeepSeek",glyph:"◉",color:"#4d6bfe",login_url:"https://chat.deepseek.com",kind:"web"},
+  {id:"grok",name:"Grok",glyph:"✕",color:"#111111",login_url:"https://grok.com",kind:"web"},
+  {id:"qwen",name:"Qwen",glyph:"◐",color:"#6c3df5",login_url:"https://chat.qwen.ai",kind:"web"},
+  {id:"kimi",name:"Kimi",glyph:"☾",color:"#0f0f0f",login_url:"https://kimi.com",kind:"web"},
+  {id:"glm",name:"GLM",glyph:"◆",color:"#3859ff",login_url:"https://chatglm.cn",kind:"web"},
+  {id:"mistral",name:"Mistral",glyph:"▲",color:"#ff7000",login_url:"https://chat.mistral.ai",kind:"web"},
+  {id:"perplexity",name:"Perplexity",glyph:"⬡",color:"#20808d",login_url:"https://perplexity.ai",kind:"web"},
+  {id:"copilot",name:"Copilot",glyph:"◍",color:"#0078d4",login_url:"https://copilot.microsoft.com",kind:"web"}
+];
+const DEMO_PRESETS = [
+  ["openai","OpenAI","https://api.openai.com/v1","#10a37f","gpt-5"],["anthropic","Anthropic","https://api.anthropic.com/v1","#d97757","claude-sonnet-4-5"],
+  ["gemini","Google Gemini","https://generativelanguage.googleapis.com/v1beta/openai","#4285f4","gemini-2.5-pro"],["deepseek","DeepSeek","https://api.deepseek.com/v1","#4d6bfe","deepseek-chat"],
+  ["openrouter","OpenRouter","https://openrouter.ai/api/v1","#6467f2",""],["groq","Groq","https://api.groq.com/openai/v1","#f55036","llama-3.3-70b-versatile"],
+  ["xai","xAI Grok","https://api.x.ai/v1","#111111","grok-4"],["mistral","Mistral","https://api.mistral.ai/v1","#ff7000","mistral-large-latest"],
+  ["qwen","Qwen (DashScope)","https://dashscope-intl.aliyuncs.com/compatible-mode/v1","#6c3df5","qwen-max"],["moonshot","Moonshot Kimi","https://api.moonshot.ai/v1","#0f0f0f","kimi-k2"],
+  ["zhipu","Zhipu GLM","https://open.bigmodel.cn/api/paas/v4","#3859ff","glm-4.6"],["together","Together","https://api.together.xyz/v1","#0f6fff",""],
+  ["fireworks","Fireworks","https://api.fireworks.ai/inference/v1","#ff5c00",""],["perplexity","Perplexity","https://api.perplexity.ai","#20808d","sonar-pro"],
+  ["cohere","Cohere","https://api.cohere.com/compatibility/v1","#ff7759","command-a"],["cerebras","Cerebras","https://api.cerebras.ai/v1","#ff4d00","llama-3.3-70b"],
+  ["sambanova","SambaNova","https://api.sambanova.ai/v1","#e4002b",""],["nvidia","NVIDIA NIM","https://integrate.api.nvidia.com/v1","#76b900",""],
+  ["github","GitHub Models","https://models.github.ai/inference","#24292f",""],["azure","Azure OpenAI","","#0078d4",""],
+  ["bedrock","AWS Bedrock","","#ff9900",""],["vertex","Vertex AI","","#4285f4",""],
+  ["minimax","MiniMax","https://api.minimax.io/v1","#e63e6d",""],["stepfun","StepFun","https://api.stepfun.ai/v1","#0066ff",""],
+  ["siliconflow","SiliconFlow","https://api.siliconflow.com/v1","#7c5dfa",""],["huggingface","Hugging Face","https://router.huggingface.co/v1","#ff9d00",""],
+  ["ollama-cloud","Ollama Cloud","https://ollama.com/v1","#222222",""]
+].map(p=>({id:p[0],name:p[1],base_url:p[2],glyph:"✦",color:p[3],kind:"api",default_model:p[4],note:""}))
+.concat([
+  ["opencode","OpenCode","http://localhost:4096/v1","#222222",""],["antigravity","Antigravity","","#4285f4",""],
+  ["cliproxyapi","CLIProxyAPI","http://localhost:8317/v1","#7c5dfa",""],["ollama","Ollama (lokal)","http://localhost:11434/v1","#222222","llama3.1"],
+  ["lmstudio","LM Studio","http://localhost:1234/v1","#4d6bfe",""]
+].map(p=>({id:p[0],name:p[1],base_url:p[2],glyph:"⌘",color:p[3],kind:"cli",default_model:p[4],note:""})));
+const DEMO_STATE = {
+  version:"0.2.0-demo",
+  settings:{theme:"light",lang:"id",auto_approve:true},
+  services:DEMO_SERVICES, presets:DEMO_PRESETS,
+  approval_log:["auto|allow_once|Unggah & tautan|Izinkan Muse membagikan informasi kepada storage.googleapis.com?","manual|allow_once|Jalankan alat|Jalankan build proyek?"],
+  accounts:[
+    {id:"acc-1",name:"Muse utama",service_id:"muse",service_name:"Muse",kind:"muse",glyph:"N",color:"#7c5dfa",base_url:"",model:"Muse Spark",favorite:true,status:"siap",tokens_used:182400,tokens_limit:1000000,tokens_remaining:817600,percent_used:18,has_cookie:true,has_key:false},
+    {id:"acc-2",name:"Muse cadangan",service_id:"muse",service_name:"Muse",kind:"muse",glyph:"N",color:"#7c5dfa",base_url:"",model:"Muse Spark",favorite:false,status:"siap",tokens_used:640000,tokens_limit:1000000,tokens_remaining:360000,percent_used:64,has_cookie:true,has_key:false},
+    {id:"acc-3",name:"OpenRouter saya",service_id:"openrouter",service_name:"OpenRouter",kind:"api",glyph:"✦",color:"#6467f2",base_url:"https://openrouter.ai/api/v1",model:"deepseek/deepseek-chat",favorite:true,status:"siap",tokens_used:42100,tokens_limit:-1,tokens_remaining:-1,percent_used:-1,has_cookie:false,has_key:true},
+    {id:"acc-4",name:"Ollama lokal",service_id:"ollama",service_name:"Ollama (lokal)",kind:"cli",glyph:"⌘",color:"#222222",base_url:"http://localhost:11434/v1",model:"llama3.1",favorite:false,status:"belum_login",tokens_used:0,tokens_limit:-1,tokens_remaining:-1,percent_used:-1,has_cookie:false,has_key:false}
+  ]
+};
+
+/* ---------- state & util ---------- */
+let S = JSON.parse(JSON.stringify(DEMO_STATE));
+let selectedAccount = null;
+let chatThreads = {};       // accountId -> [{role,content}]
+let attachText = "", attachName = "";
+let presetTab = "api", selectedService = "muse", cookieFilter = "all";
+let demoTick = 0, demoApprovalDone = false;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtTok = n => n < 0 ? "—" : n >= 1000000 ? (n/1000000).toFixed(1)+" jt" : n >= 1000 ? (n/1000).toFixed(1)+" rb" : String(n);
+function toast(msg, err){ const el = $("toast"); el.textContent = msg; el.className = "show" + (err ? " err" : ""); clearTimeout(el._t); el._t = setTimeout(()=>el.className="", 3400); }
+function tileHtml(a, size){
+  const glyph = a.service_id === "muse"
+    ? '<svg viewBox="0 0 100 100"><path d="M50 6 86 27v46L50 94 14 73V27Z" fill="rgba(255,255,255,.22)"/><path d="M35 67V33l30 34V33" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    : esc(a.glyph || "✦");
+  return '<span class="tile" style="background:'+esc(a.color||"#7c5dfa")+(size?";width:"+size+"px;height:"+size+"px":"")+'">'+glyph+'</span>';
+}
+function statusText(a){ return a.status === "siap" ? "siap" : a.status === "galat" ? "galat" : "belum login"; }
+
+/* ---------- jembatan Tauri / demo ---------- */
+async function invoke(cmd, args){
+  if (DEMO) return demoInvoke(cmd, args || {});
+  return invokeRaw(cmd, args || {});
+}
+function demoInvoke(cmd, a){
+  return new Promise((resolve, reject) => {
+    const done = v => setTimeout(()=>resolve(v), 60);
+    switch(cmd){
+      case "get_state": return done(JSON.parse(JSON.stringify(S)));
+      case "sys_sample": {
+        demoTick += 1;
+        const ram = 46 + Math.sin(demoTick/6)*9 + Math.sin(demoTick/2.3)*2.5;
+        const cpu = 24 + Math.sin(demoTick/4+1)*13 + Math.sin(demoTick/1.7)*4;
+        return done({ram_used_mb: ram*160, ram_total_mb: 16000, ram_percent: ram, cpu_percent: Math.max(2,cpu), app_ram_mb: 118 + Math.sin(demoTick/5)*9});
+      }
+      case "add_account": {
+        const svc = S.services.find(s=>s.id===a.serviceId) || S.presets.find(p=>p.id===a.serviceId) || {};
+        const acc = {id:"acc-"+Date.now(), name:a.name, service_id:a.serviceId, service_name:svc.name||a.serviceId, kind:a.kind, glyph:svc.glyph||"✦", color:svc.color||"#7c5dfa", base_url:a.baseUrl||"", model:a.model||"", favorite:false, status: (a.kind==="muse"||a.kind==="web") ? "belum_login" : "siap", tokens_used:0, tokens_limit:-1, tokens_remaining:-1, percent_used:-1, has_cookie:false, has_key:!!a.apiKey};
+        S.accounts.push(acc); return done(acc);
+      }
+      case "remove_account": S.accounts = S.accounts.filter(x=>x.id!==a.accountId); return done(null);
+      case "set_favorite": { const x=S.accounts.find(x=>x.id===a.accountId); if(x) x.favorite=a.favorite; return done(null); }
+      case "save_settings": S.settings = {theme:a.theme, lang:a.lang, auto_approve:a.autoApprove ?? S.settings.auto_approve}; return done(null);
+      case "open_login_window": return done(null);
+      case "capture_cookies": { const x=S.accounts.find(x=>x.id===a.accountId); if(x){x.has_cookie=true;x.status="siap";} return done("Sesi login tersimpan (demo)."); }
+      case "refresh_quota": return done(null);
+      case "fetch_models": return done(["deepseek/deepseek-chat","qwen/qwen3-max","meta-llama/llama-3.3-70b-instruct","google/gemini-2.5-pro"]);
+      case "account_models": return done(["deepseek/deepseek-chat","qwen/qwen3-max","meta-llama/llama-3.3-70b-instruct"]);
+      case "test_connection": return done("Terhubung (demo). 4 model ditemukan di server ini.");
+      case "extract_doc": return done("Isi dokumen contoh (demo): NEO x AI Windows Fase 1 memakai Tauri 2, kanal Muse spike-kanal, dan inti neox-core.");
+      case "import_neox": return done("Impor selesai (demo). Total "+S.accounts.length+" akun sekarang.");
+      case "export_neox": return done("Ekspor .neox tersimpan (demo).");
+      case "kanal_status": return done("spike-kanal v0.1.0 · pola Noise_XX_25519_AESGCM_SHA256 · gateway wss://hatch.metaaivm.com/v1/noise (demo)");
+      case "kanal_vektor": return done("PASS: handshake + transport snow ↔ implementasi vektor kanonis (demo)");
+      case "kanal_lokal": return done("PASS: Halo dari responder lokal! Kanal Noise + Protobuf terbukti hidup. (demo)");
+      case "send_chat": return demoSendChat(a, resolve, reject);
+      case "decide_approval": {
+        S.approval_log.push("manual|"+(a.decision==="allow_once"?"allow_once":"deny")+"|Unggah & tautan|Kartu demo");
+        renderLog();
+        const text = a.decision === "allow_once" ? (window.__demoPartial || "") + "\n\nBaik, tautan dibagikan. Ini lanjutan balasannya: kanal Muse dan persetujuan manual terbukti bekerja di mode demo." : (window.__demoPartial || "") + "\n\nBaik, permintaan dibatalkan sesuai keputusanmu.";
+        setTimeout(()=>{ onChatDone({account_id:a.accountId, text, usage_prompt:42, usage_completion:17}); }, 500);
+        return done(a.decision==="allow_once" ? "Diizinkan sekali (demo)." : "Ditolak (demo).");
+      }
+      default: return reject("Perintah demo tidak dikenal: "+cmd);
+    }
+  });
+}
+function demoSendChat(a, resolve, reject){
+  const acc = S.accounts.find(x=>x.id===a.accountId);
+  const last = (a.messages||[]).filter(m=>m.role==="user").pop();
+  const userText = last ? last.content : "";
+  const wantsApproval = /persetujuan|bagikan|tautan/i.test(userText) || (!demoApprovalDone && acc && acc.kind==="muse");
+  const reply = "Halo! Ini balasan streaming mode demo dari akun "+(acc?acc.name:"")+".\n\n```rust\nfn main() {\n    println!(\"NEO x AI Windows Fase 1\");\n}\n```\n\nToken tampil per potongan seperti streaming sungguhan. Di aplikasi Tauri, balasan datang dari kanal Muse (spike-kanal) atau API OpenAI-compatible (neox-core)."+(a.attachmentsText?"\n\nLampiranmu terbaca: "+a.attachmentsText.slice(0,90)+"…":"");
+  const words = reply.split(/(?<=\s)/);
+  let i = 0, full = "";
+  const timer = setInterval(()=>{
+    if (i < words.length){
+      full += words[i++]; onChatToken({account_id:a.accountId, text:full});
+      if (wantsApproval && i === Math.floor(words.length/2)){
+        clearInterval(timer); demoApprovalDone = true; window.__demoPartial = full;
+        onApprovalCard({account_id:a.accountId, approval_id:"demo-appr-1", summary:"Izinkan Muse membagikan informasi kepada storage.googleapis.com?", category:"Unggah & tautan", blocked:false, unreadable:false});
+        resolve({text:full, usage_prompt:42, usage_completion:17, needs_approval:true});
+      }
+    } else {
+      clearInterval(timer);
+      if (acc){ acc.tokens_used += 59; if (acc.tokens_limit>0){ acc.tokens_remaining = acc.tokens_limit-acc.tokens_used; acc.percent_used = Math.round(acc.tokens_used*100/acc.tokens_limit);} }
+      onChatDone({account_id:a.accountId, text:full, usage_prompt:42, usage_completion:17});
+      resolve({text:full, usage_prompt:42, usage_completion:17, needs_approval:false});
+    }
+  }, 34);
+}
+
+/* ---------- render utama ---------- */
+async function loadState(){
+  try { S = await invoke("get_state"); }
+  catch(e){ toast("Gagal memuat data: "+e, true); S = JSON.parse(JSON.stringify(DEMO_STATE)); }
+  applySettings(false);
+  renderAll();
+  if (!selectedAccount && S.accounts.length) selectAccount(S.accounts[0].id, false);
+  // Segarkan kuota Muse di latar (sekali saat buka).
+  S.accounts.filter(a=>a.kind==="muse" && a.has_cookie).forEach(a=>invoke("refresh_quota",{accountId:a.id}).catch(()=>{}));
+}
+function renderAll(){ renderSidebar(); renderHome(); renderManage(); renderServices(); renderPresets(); renderCookies(); renderSaya(); renderRight(); renderChatHead(); }
+function applySettings(save){
+  document.documentElement.dataset.theme = S.settings.theme === "dark" ? "dark" : "light";
+  const lang = S.settings.lang || "id";
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.querySelectorAll("[data-i18n]").forEach(el=>{ el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-ph]").forEach(el=>{ el.placeholder = t(el.dataset.i18nPh); });
+  document.querySelectorAll("#theme-seg button").forEach(b=>b.classList.toggle("active", b.dataset.themeVal === S.settings.theme));
+  $("auto-approve").checked = !!S.settings.auto_approve;
+  document.querySelectorAll(".lang-card").forEach(c=>c.classList.toggle("active", c.dataset.lang === lang));
+  if (save) invoke("save_settings",{theme:S.settings.theme, lang:S.settings.lang, autoApprove:S.settings.auto_approve}).catch(e=>toast(String(e),true));
+}
+function readyCount(){ return S.accounts.filter(a=>a.status==="siap").length; }
+
+function renderSidebar(){
+  $("side-accounts").innerHTML = S.accounts.map(a =>
+    '<div class="acc-row'+(a.id===selectedAccount?" selected":"")+'" data-acc="'+a.id+'">'+tileHtml(a)+
+    '<div class="acc-meta"><b>'+esc(a.name)+'</b><small>'+esc(a.service_name)+" · "+statusText(a)+'</small></div>'+
+    '<span class="tok-mini">'+(a.tokens_remaining>=0?fmtTok(a.tokens_remaining):fmtTok(a.tokens_used))+'<br>token</span>'+
+    '<span class="dot '+a.status+'"></span></div>').join("") || '<div class="empty">Belum ada akun.<br>Tekan Tambah Akun.</div>';
+  document.querySelectorAll("#side-accounts .acc-row").forEach(el=>el.onclick=()=>{ selectAccount(el.dataset.acc,true); showScreen("chat"); });
+}
+function accountCard(a, manage){
+  const pct = a.percent_used>=0 ? a.percent_used : (a.tokens_limit>0 ? Math.round(a.tokens_used*100/a.tokens_limit) : -1);
+  return '<div class="card glass acc-card"><div class="head">'+tileHtml(a,40)+
+    '<div style="flex:1;min-width:0"><b>'+esc(a.name)+'</b><br><small style="color:var(--muted)">'+esc(a.service_name)+(a.model?" · "+esc(a.model):"")+'</small></div>'+
+    '<span class="dot '+a.status+'"></span></div>'+
+    (pct>=0 ? '<div class="bar"><i style="width:'+pct+'%"></i></div><small style="color:var(--muted)">Token terpakai '+pct+"% · sisa "+fmtTok(a.tokens_remaining)+'</small>'
+            : '<small style="color:var(--muted)">Token terpakai '+fmtTok(a.tokens_used)+' (estimasi lokal)</small>')+
+    '<div class="row">'+
+    (a.kind==="muse" ? '<button class="btn small" data-act="login" data-id="'+a.id+'">Login</button><button class="btn small ghost" data-act="capture" data-id="'+a.id+'">Saya sudah login</button>' : '')+
+    '<button class="btn small ghost" data-act="chat" data-id="'+a.id+'">Chat</button>'+
+    '<button class="btn small ghost" data-act="fav" data-id="'+a.id+'">'+(a.favorite?"★ Favorit":"☆ Favorit")+'</button>'+
+    (manage ? '<button class="btn small danger" data-act="del" data-id="'+a.id+'">Hapus</button>' : '')+
+    '</div></div>';
+}
+function bindAccountActions(root){
+  root.querySelectorAll("[data-act]").forEach(b=>b.onclick=async()=>{
+    const id = b.dataset.id, act = b.dataset.act;
+    try{
+      if (act==="login"){ await invoke("open_login_window",{accountId:id}); toast("Jendela login dibuka. Selesaikan login, lalu tekan \"Saya sudah login\"."); }
+      if (act==="capture"){ const m = await invoke("capture_cookies",{accountId:id}); toast(m); await loadState(); }
+      if (act==="chat"){ selectAccount(id,true); showScreen("chat"); }
+      if (act==="fav"){ const a=S.accounts.find(x=>x.id===id); await invoke("set_favorite",{accountId:id, favorite:!a.favorite}); await loadState(); }
+      if (act==="del"){ if (confirm("Hapus akun ini? Sesi loginnya ikut terhapus dari vault.")){ await invoke("remove_account",{accountId:id}); await loadState(); toast("Akun dihapus."); } }
+    }catch(e){ toast(String(e), true); }
+  });
+}
+function renderHome(){
+  const ready = readyCount(), total = S.accounts.length;
+  const pct = total ? Math.round(ready*100/total) : 0;
+  $("ring-pct").textContent = pct+"%";
+  $("ring-fg").style.strokeDashoffset = String(314 - 314*pct/100);
+  $("stat-accounts").textContent = total;
+  $("stat-ready").textContent = ready;
+  $("hero-sub").textContent = total ? ready+" dari "+total+" akun siap dipakai. Token & status realtime di panel kanan." : "Belum ada akun — tambahkan akun Muse atau API pertamamu.";
+  const favs = S.accounts.filter(a=>a.favorite);
+  $("fav-list").innerHTML = favs.length ? favs.map(a=>'<span class="fav-item">'+tileHtml(a,22)+esc(a.name)+'</span>').join("") : '<span class="sub">Belum ada favorit — tandai ★ pada kartu akun.</span>';
+  $("home-accounts").innerHTML = S.accounts.map(a=>accountCard(a,false)).join("") || '<div class="card glass empty">Belum ada akun.</div>';
+  bindAccountActions($("home-accounts"));
+  $("sb-ready").textContent = "Sesi siap "+ready+"/"+total;
+  $("sb-version").textContent = "NEO x AI v"+(S.version||"0.2.0");
+  $("sb-mode").textContent = DEMO ? "Mode demo (browser)" : "";
+}
+function renderManage(){
+  $("manage-accounts").innerHTML = S.accounts.map(a=>accountCard(a,true)).join("") || '<div class="empty">Belum ada akun.</div>';
+  bindAccountActions($("manage-accounts"));
+}
+function renderServices(){
+  $("svc-grid").innerHTML = S.services.map(s =>
+    '<button class="svc'+(s.id===selectedService?" selected":"")+'" data-svc="'+s.id+'">'+tileHtml({glyph:s.glyph,color:s.color,service_id:s.id},40)+'<span>'+esc(s.name)+'</span></button>').join("");
+  document.querySelectorAll("#svc-grid .svc").forEach(el=>el.onclick=()=>{ selectedService = el.dataset.svc; renderServices(); const s=S.services.find(x=>x.id===selectedService); if(s && !$("svc-name").value) $("svc-name").placeholder = "mis. "+s.name+" utama"; });
+}
+function renderPresets(){
+  const list = S.presets.filter(p=>p.kind===presetTab);
+  $("preset-list").innerHTML = list.map(p=>'<button class="chip" data-preset="'+p.id+'"><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:'+esc(p.color)+';margin-inline-end:6px"></span>'+esc(p.name)+'</button>').join("");
+  document.querySelectorAll("#preset-list .chip").forEach(el=>el.onclick=()=>{
+    const p = S.presets.find(x=>x.id===el.dataset.preset); if(!p) return;
+    $("api-name").value = p.name; $("api-base").value = p.base_url||""; $("api-model").value = p.default_model||"";
+    $("api-test-result").textContent = p.note || "";
+    document.querySelectorAll("#preset-list .chip").forEach(c=>c.classList.toggle("active", c===el));
+    $("api-base").dataset.presetId = p.id; $("api-base").dataset.presetKind = p.kind;
+  });
+}
+function renderCookies(){
+  const q = ($("cookie-search").value||"").toLowerCase();
+  const chips = [["all","Semua"],["siap","Aktif"],["belum_login","Belum login"]].concat(S.services.filter(s=>S.accounts.some(a=>a.service_id===s.id)).map(s=>[s.id, s.name]));
+  $("cookie-chips").innerHTML = chips.map(c=>'<button class="chip'+(cookieFilter===c[0]?" active":"")+'" data-filter="'+c[0]+'">'+esc(c[1])+'</button>').join("");
+  document.querySelectorAll("#cookie-chips .chip").forEach(el=>el.onclick=()=>{ cookieFilter = el.dataset.filter; renderCookies(); });
+  let list = S.accounts.filter(a=>{
+    if (cookieFilter==="siap" && a.status!=="siap") return false;
+    if (cookieFilter==="belum_login" && a.status==="siap") return false;
+    if (!["all","siap","belum_login"].includes(cookieFilter) && a.service_id!==cookieFilter) return false;
+    return (a.name+" "+a.service_name).toLowerCase().includes(q);
+  });
+  $("session-list").innerHTML = list.map(a =>
+    '<div class="session">'+tileHtml(a)+'<div style="flex:1;min-width:0"><b style="font-size:13px">'+esc(a.name)+'</b><br><small style="color:var(--muted)">'+esc(a.service_name)+" · "+(a.has_cookie?"cookie tersimpan":a.has_key?"kunci API":"belum ada sesi")+'</small></div>'+
+    '<span class="dot '+a.status+'"></span>'+
+    (a.kind==="muse" ? '<button class="btn small ghost" data-act="login" data-id="'+a.id+'">Login</button><button class="btn small" data-act="capture" data-id="'+a.id+'">Saya sudah login</button>' : '')+
+    '</div>').join("") || '<div class="empty">Tidak ada sesi cocok.</div>';
+  bindAccountActions($("session-list"));
+}
+function renderSaya(){
+  $("lang-grid").innerHTML = LANGS.map(l=>'<button class="lang-card'+(S.settings.lang===l.code?" active":"")+'" data-lang="'+l.code+'"><span class="flag">'+l.flag+'</span><span class="lang-name">'+l.name+'</span></button>').join("");
+  document.querySelectorAll(".lang-card").forEach(el=>el.onclick=()=>{ S.settings.lang = el.dataset.lang; applySettings(true); renderSaya(); });
+  $("me-accounts").textContent = S.accounts.length;
+  $("me-ready").textContent = readyCount();
+  $("me-tokens").textContent = fmtTok(S.accounts.reduce((n,a)=>n+Math.max(0,a.tokens_used),0));
+  $("me-logs").textContent = (S.approval_log||[]).length;
+}
+function renderRight(){
+  $("right-tokens").innerHTML = S.accounts.map(a=>{
+    const pct = a.percent_used>=0 ? a.percent_used : (a.tokens_limit>0 ? Math.round(a.tokens_used*100/a.tokens_limit) : -1);
+    return '<div class="tok-row"><div class="top">'+tileHtml(a,26)+'<b>'+esc(a.name)+'</b><span class="dot '+a.status+'"></span></div>'+
+      (pct>=0 ? '<div class="bar"><i style="width:'+pct+'%"></i></div><small>Terpakai '+pct+"% · sisa "+fmtTok(a.tokens_remaining)+' token</small>'
+              : '<small>Terpakai '+fmtTok(a.tokens_used)+' token (estimasi lokal)</small>')+'</div>';
+  }).join("") || '<div class="empty">Belum ada akun.</div>';
+  renderLog();
+}
+function renderLog(){
+  const logs = S.approval_log || [];
+  $("approval-log").innerHTML = logs.length ? logs.slice().reverse().map(l=>{
+    const parts = String(l).split("|");
+    return '<div class="log-item"><b>'+esc(parts[0]==="auto"?"Otomatis":"Manual")+" · "+esc(parts[1]||"")+'</b><br>'+esc(parts[2]||"")+" — "+esc(parts.slice(3).join("|")||"")+'</div>';
+  }).join("") : '<div class="empty">Belum ada persetujuan tercatat.</div>';
+  const me = $("me-logs"); if (me) me.textContent = logs.length;
+}
+
+/* ---------- navigasi ---------- */
+function showScreen(name){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active", s.id==="screen-"+name));
+  document.querySelectorAll("#main-menu button").forEach(b=>b.classList.toggle("active", b.dataset.screen===name));
+  if (name==="chat") renderChatHead();
+}
+document.querySelectorAll("#main-menu button").forEach(b=>b.onclick=()=>showScreen(b.dataset.screen));
+document.querySelectorAll("[data-goto]").forEach(b=>b.onclick=()=>showScreen(b.dataset.goto));
+$("btn-add-account").onclick = ()=>{ showScreen("akun"); $("svc-name").focus(); };
+$("btn-manage").onclick = ()=>showScreen("akun");
+$("btn-hide-right").onclick = ()=>{ $("app").classList.add("no-right"); $("app").classList.remove("right-open"); };
+$("btn-toggle-right").onclick = ()=>{ const app=$("app"); if (window.innerWidth<=1060){ app.classList.toggle("right-open"); app.classList.remove("no-right"); } else app.classList.toggle("no-right"); };
+$("qa-refresh").onclick = async ()=>{ for (const a of S.accounts.filter(x=>x.kind==="muse")) { try{ await invoke("refresh_quota",{accountId:a.id}); }catch(e){} } await loadState(); toast("Kuota disegarkan."); };
+
+/* ---------- grafik sistem ---------- */
+const graphData = {ram:[], cpu:[]};
+async function sampleSys(){
+  try{
+    const s = await invoke("sys_sample");
+    if (!graphData.ram.length){ for (let i=0;i<90;i++){ graphData.ram.push(Math.max(1, s.ram_percent + Math.sin(i/6)*1.2)); graphData.cpu.push(Math.max(1, s.cpu_percent + Math.cos(i/5)*2)); } }
+    graphData.ram.push(s.ram_percent); graphData.cpu.push(s.cpu_percent);
+    if (graphData.ram.length>90){ graphData.ram.shift(); graphData.cpu.shift(); }
+    $("ram-now").textContent = Math.round(s.ram_percent)+"% ("+(s.ram_used_mb/1024).toFixed(1)+"/"+(s.ram_total_mb/1024).toFixed(0)+" GB)";
+    $("cpu-now").textContent = Math.round(s.cpu_percent)+"%";
+    $("app-ram").textContent = "NEO x AI "+Math.round(s.app_ram_mb)+" MB";
+    $("sb-ram").textContent = "RAM "+Math.round(s.ram_percent)+"%";
+    drawGraph();
+  }catch(e){}
+}
+function drawGraph(){
+  const cv = $("sys-graph"); if(!cv) return;
+  const ctx = cv.getContext("2d"); const W = cv.width, H = cv.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle = "rgba(124,93,250,.14)"; ctx.lineWidth = 1;
+  for (let i=1;i<4;i++){ ctx.beginPath(); ctx.moveTo(0,H*i/4); ctx.lineTo(W,H*i/4); ctx.stroke(); }
+  const line = (data,color,fill)=>{
+    if (data.length<2) return;
+    const xAt = i => W - (data.length-1-i)/89*W;
+    ctx.beginPath();
+    data.forEach((v,i)=>{ const x = xAt(i), y = H - (Math.min(100,Math.max(0,v))/100)*(H-18) - 6; i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
+    ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.lineJoin="round"; ctx.stroke();
+    if (fill){ ctx.lineTo(W,H); ctx.lineTo(xAt(0),H); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
+  };
+  line(graphData.ram, "#7c5dfa", "rgba(124,93,250,.13)");
+  line(graphData.cpu, "#22b8e6", null);
+}
+setInterval(sampleSys, 500);
+
+/* ---------- chat ---------- */
+function selectAccount(id, rerender){
+  selectedAccount = id;
+  if (rerender){ renderSidebar(); renderChatHead(); }
+  renderThread();
+}
+let modelCache = {}, modelChoice = {};
+function renderChatHead(){
+  const sel = $("chat-account");
+  sel.innerHTML = S.accounts.map(a=>'<option value="'+a.id+'"'+(a.id===selectedAccount?" selected":"")+'>'+esc(a.name)+" ("+esc(a.service_name)+")</option>").join("");
+  const acc = S.accounts.find(a=>a.id===selectedAccount);
+  const modelSel = $("chat-model");
+  if (!acc){ modelSel.innerHTML = ""; }
+  else if (acc.kind==="api" || acc.kind==="cli"){
+    const models = modelCache[acc.id] || (acc.model ? [acc.model] : []);
+    modelSel.innerHTML = models.map(m=>'<option'+(m===(modelChoice[acc.id]||acc.model)?" selected":"")+'>'+esc(m)+'</option>').join("") || '<option>—</option>';
+    if (!modelCache[acc.id]) invoke("account_models",{accountId:acc.id}).then(ms=>{ modelCache[acc.id]=ms; if (selectedAccount===acc.id) renderChatHead(); }).catch(()=>{});
+  } else {
+    modelSel.innerHTML = '<option>'+esc(acc.kind==="muse" ? "Muse (bawaan akun)" : "Sesi web")+'</option>';
+  }
+  $("chat-status").textContent = acc ? statusText(acc) + (acc.tokens_remaining>=0 ? " · sisa "+fmtTok(acc.tokens_remaining)+" token" : "") : "";
+}
+$("chat-account").onchange = e=>selectAccount(e.target.value, true);
+$("chat-model").onchange = e=>{ if (selectedAccount) modelChoice[selectedAccount] = e.target.value; };
+function renderMarkdown(text){
+  const parts = String(text).split(/```/);
+  return parts.map((part,i)=>{
+    if (i%2===1){
+      const nl = part.indexOf("\n"); const code = nl>=0 ? part.slice(nl+1) : part;
+      return '<pre><button class="copy" data-copy="1">Salin</button><code>'+esc(code.replace(/\n$/,""))+'</code></pre>';
+    }
+    return esc(part).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/`([^`]+)`/g,"<code>$1</code>");
+  }).join("");
+}
+function bindCopy(root){
+  root.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>{ const code=b.parentElement.querySelector("code").textContent; navigator.clipboard && navigator.clipboard.writeText(code); b.textContent="Tersalin"; setTimeout(()=>b.textContent="Salin",1400); });
+}
+function bubbleHtml(m, acc){
+  return '<div class="bubble '+(m.role==="user"?"user":"ai")+'"><span class="who">'+esc(m.role==="user"?"Kamu":(acc?acc.name:"AI"))+'</span><div class="body">'+renderMarkdown(m.content)+'</div></div>';
+}
+function renderThread(){
+  const acc = S.accounts.find(a=>a.id===selectedAccount);
+  const msgs = chatThreads[selectedAccount] || [];
+  $("chat-messages").innerHTML = msgs.length ? msgs.map(m=>bubbleHtml(m,acc)).join("")
+    : '<div class="empty">'+(acc ? "Mulai percakapan dengan "+esc(acc.name)+"." : "Pilih akun dulu.")+'</div>';
+  bindCopy($("chat-messages"));
+  scrollChat();
+}
+function scrollChat(){ const el=$("chat-messages"); el.scrollTop = el.scrollHeight; }
+let streamingBubble = null;
+function ensureStreamingBubble(acc){
+  if (streamingBubble) return streamingBubble;
+  const div = document.createElement("div");
+  div.className = "bubble ai";
+  div.innerHTML = '<span class="who">'+esc(acc?acc.name:"AI")+'</span><div class="body"><span class="typing"><i></i><i></i><i></i></span></div>';
+  $("chat-messages").appendChild(div); scrollChat();
+  streamingBubble = div; return div;
+}
+function onChatToken(ev){
+  if (ev.account_id !== selectedAccount) return;
+  const acc = S.accounts.find(a=>a.id===selectedAccount);
+  const div = ensureStreamingBubble(acc);
+  div.querySelector(".body").innerHTML = renderMarkdown(ev.text);
+  bindCopy(div); scrollChat();
+}
+function onChatDone(ev){
+  if (ev.account_id !== selectedAccount) return;
+  const msgs = chatThreads[selectedAccount] || (chatThreads[selectedAccount]=[]);
+  msgs.push({role:"assistant", content:ev.text});
+  streamingBubble = null; renderThread();
+  loadState();
+}
+function onChatError(ev){ if (ev.account_id===selectedAccount){ streamingBubble=null; renderThread(); } toast(ev.message, true); }
+function onApprovalCard(ev){
+  const acc = S.accounts.find(a=>a.id===ev.account_id);
+  const div = document.createElement("div");
+  div.className = "approval-card" + (ev.blocked ? " blocked" : "");
+  div.innerHTML = '<h4>Persetujuan diperlukan'+(ev.blocked?" — kategori sensitif (selalu manual)":"")+'</h4>'+
+    '<p><b>'+esc(acc?acc.name:"Muse")+'</b> · '+esc(ev.category)+'<br>'+esc(ev.summary)+'</p>'+
+    '<div class="row"><button class="btn small" data-dec="allow_once">Izinkan sekali</button><button class="btn small danger" data-dec="deny">Tolak</button></div>';
+  div.querySelectorAll("[data-dec]").forEach(b=>b.onclick=async()=>{
+    b.disabled = true;
+    try{ const m = await invoke("decide_approval",{accountId:ev.account_id, approvalId:ev.approval_id, decision:b.dataset.dec}); toast(m); div.remove(); }
+    catch(e){ toast(String(e), true); b.disabled=false; }
+  });
+  $("chat-messages").appendChild(div); scrollChat();
+  if (ev.account_id !== selectedAccount) toast("Kartu persetujuan menunggu di Chat AI.");
+}
+async function sendChat(){
+  const acc = S.accounts.find(a=>a.id===selectedAccount);
+  if (!acc){ toast("Pilih akun dulu.", true); return; }
+  const input = $("chat-input"); const text = input.value.trim();
+  if (!text && !attachText) return;
+  const msgs = chatThreads[selectedAccount] || (chatThreads[selectedAccount]=[]);
+  msgs.push({role:"user", content:text || "(lampiran dokumen)"});
+  input.value = ""; renderThread(); ensureStreamingBubble(acc);
+  const payload = msgs.map(m=>({role:m.role, content:m.content}));
+  const attach = attachText; clearAttach();
+  try{
+    const res = await invoke("send_chat",{accountId:acc.id, messages:payload, attachmentsText:attach || null, model:modelChoice[acc.id] || null});
+    if (res && res.needs_approval){ /* kartu tampil lewat event; gelembung streaming tetap */ }
+  }catch(e){ streamingBubble=null; renderThread(); toast(String(e), true); }
+}
+$("btn-send").onclick = sendChat;
+$("chat-input").addEventListener("keydown", e=>{ if (e.key==="Enter" && !e.shiftKey){ e.preventDefault(); sendChat(); } });
+function clearAttach(){ attachText=""; attachName=""; $("attach-row").innerHTML=""; }
+function setAttach(name, text){
+  attachName = name; attachText = text;
+  $("attach-row").innerHTML = '<span class="attach-chip">📄 '+esc(name)+" · "+text.length+' karakter <button id="attach-x">×</button></span>';
+  $("attach-x").onclick = clearAttach;
+}
+$("btn-attach").onclick = async ()=>{
+  if (DEMO){ $("demo-file").click(); return; }
+  try{
+    const path = await invokeRaw("plugin:dialog|open", {options:{multiple:false, filters:[{name:"Dokumen", extensions:["pdf","docx","xlsx","pptx","txt","md","csv","json"]}]}});
+    if (!path) return;
+    const p = Array.isArray(path) ? path[0] : path;
+    const text = await invoke("extract_doc",{path:p});
+    setAttach(String(p).split(/[\\/]/).pop(), text);
+    toast("Dokumen terbaca dan siap dilampirkan.");
+  }catch(e){ toast(String(e), true); }
+};
+$("demo-file").onchange = async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const text = await f.text().catch(()=> "");
+  setAttach(f.name, text || await invoke("extract_doc",{path:f.name}));
+};
+
+/* ---------- tambah akun ---------- */
+$("btn-add-service").onclick = async ()=>{
+  const svc = S.services.find(s=>s.id===selectedService); if(!svc) return;
+  const name = $("svc-name").value.trim() || svc.name;
+  try{
+    const acc = await invoke("add_account",{name, serviceId:svc.id, kind: svc.kind==="muse" ? "muse" : "web", baseUrl:null, apiKey:null, model:null});
+    await loadState();
+    await invoke("open_login_window",{accountId:acc.id});
+    toast("Akun dibuat. Selesaikan login di jendela login, lalu tekan \"Saya sudah login\" pada kartu akun.");
+    showScreen("akun");
+  }catch(e){ toast(String(e), true); }
+};
+$("tab-preset-api").onclick = ()=>{ presetTab="api"; $("tab-preset-api").classList.add("active"); $("tab-preset-cli").classList.remove("active"); renderPresets(); };
+$("tab-preset-cli").onclick = ()=>{ presetTab="cli"; $("tab-preset-cli").classList.add("active"); $("tab-preset-api").classList.remove("active"); renderPresets(); };
+$("btn-fetch-models").onclick = async ()=>{
+  try{
+    const models = await invoke("fetch_models",{base:$("api-base").value.trim(), key:$("api-key").value.trim()||null});
+    const sel = $("api-model-list");
+    sel.innerHTML = models.map(m=>'<option>'+esc(m)+'</option>').join("");
+    sel.style.display = models.length ? "" : "none";
+    if (models.length){ $("api-model").value = models[0]; sel.onchange=()=>$("api-model").value=sel.value; }
+    $("api-test-result").textContent = models.length+" model ditemukan.";
+  }catch(e){ toast(String(e), true); }
+};
+$("btn-test-conn").onclick = async ()=>{
+  $("api-test-result").textContent = "Menguji…";
+  try{ $("api-test-result").textContent = await invoke("test_connection",{base:$("api-base").value.trim(), key:$("api-key").value.trim()||null}); }
+  catch(e){ $("api-test-result").textContent = String(e); }
+};
+$("btn-add-api").onclick = async ()=>{
+  const presetId = $("api-base").dataset.presetId || "custom";
+  const kind = $("api-base").dataset.presetKind || presetTab;
+  try{
+    await invoke("add_account",{name:$("api-name").value.trim()||"Akun API", serviceId:presetId, kind, baseUrl:$("api-base").value.trim(), apiKey:$("api-key").value.trim()||null, model:$("api-model").value.trim()||null});
+    await loadState(); toast("Akun API tersimpan.");
+  }catch(e){ toast(String(e), true); }
+};
+$("cookie-search").addEventListener("input", renderCookies);
+
+/* ---------- saya ---------- */
+document.querySelectorAll("#theme-seg button").forEach(b=>b.onclick=()=>{ S.settings.theme=b.dataset.themeVal; applySettings(true); });
+$("auto-approve").onchange = e=>{ S.settings.auto_approve = e.target.checked; applySettings(true); };
+async function pickPath(save, filters){
+  if (DEMO) return save ? "cadangan-demo.neox" : "impor-demo.neox";
+  const cmd = save ? "plugin:dialog|save" : "plugin:dialog|open";
+  const res = await invokeRaw(cmd, {options:{filters: filters||[{name:"NEO x AI", extensions:["neox"]}], defaultPath: save ? "neoxai-cadangan.neox" : undefined}});
+  return Array.isArray(res) ? res[0] : res;
+}
+$("btn-import").onclick = async ()=>{
+  const pass = $("neox-pass").value; if(!pass){ toast("Isi kata sandi .neox dulu.", true); return; }
+  try{ const path = await pickPath(false); if(!path) return; toast(await invoke("import_neox",{path, password:pass})); await loadState(); }
+  catch(e){ toast(String(e), true); }
+};
+$("btn-export").onclick = async ()=>{
+  const pass = $("neox-pass").value; if(!pass){ toast("Isi kata sandi .neox dulu.", true); return; }
+  try{ const path = await pickPath(true); if(!path) return; toast(await invoke("export_neox",{path, password:pass})); }
+  catch(e){ toast(String(e), true); }
+};
+[["btn-kanal-status","kanal_status"],["btn-kanal-vektor","kanal_vektor"],["btn-kanal-lokal","kanal_lokal"]].forEach(([id,cmd])=>{
+  $(id).onclick = async ()=>{ $("kanal-out").textContent = "Menjalankan…"; try{ $("kanal-out").textContent = await invoke(cmd); }catch(e){ $("kanal-out").textContent = String(e); } };
+});
+
+/* ---------- event Tauri ---------- */
+if (!DEMO && TAURI.event && TAURI.event.listen){
+  TAURI.event.listen("chat-token", e=>onChatToken(e.payload));
+  TAURI.event.listen("chat-done", e=>onChatDone(e.payload));
+  TAURI.event.listen("chat-error", e=>onChatError(e.payload));
+  TAURI.event.listen("approval-card", e=>onApprovalCard(e.payload));
+  TAURI.event.listen("approval-log", e=>{ S.approval_log = S.approval_log||[]; S.approval_log.push(e.payload.line); renderLog(); });
+  TAURI.event.listen("state-changed", ()=>loadState());
+}
+
+/* ---------- mulai ---------- */
+loadState().then(()=>{ sampleSys(); });
+</script>
+</body>
+</html>
