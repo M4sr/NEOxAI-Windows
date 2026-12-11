@@ -1,0 +1,6 @@
+/target/
+/src-tauri/target/
+**/target/
+*.pdb
+.DS_Store
+*.class
