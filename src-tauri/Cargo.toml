@@ -1,0 +1,32 @@
+[package]
+name = "neoxai-windows"
+version = "0.2.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "NEO x AI Windows — shell Tauri 2 Fase 1 (UI 3 kolom, akun Muse + API/CLI Agent)"
+
+[lib]
+name = "neoxai_windows_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+spike-kanal = { path = "../spike-kanal" }
+# Inti bersama Fase 1 (akun, preset, chat OpenAI-compatible, vault,
+# dokumen, sysinfo, impor/ekspor .neox, i18n). Semua pemanggilan ke
+# crate ini diisolasi di src/core_adapter.rs.
+neox-core = { path = "../neox-core" }
+
+# Profil rilis kecil: installer NSIS per-user ±3–10 MB.
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
