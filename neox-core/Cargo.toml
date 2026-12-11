@@ -1,0 +1,27 @@
+[package]
+name = "neox-core"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "Inti NEO x AI Windows Fase 1: akun, preset API, chat OpenAI-compatible, vault terenkripsi, impor .neox, kuota, i18n"
+
+[lib]
+name = "neox_core"
+path = "src/lib.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+aes-gcm = "0.10"
+sha2 = "0.10"
+base64 = "0.21"
+ureq = { version = "2", features = ["rustls", "json"] }
+uuid = { version = "1", features = ["v4"] }
+rand = "0.8"
+flate2 = "1"
+spike-kanal = { path = "../spike-kanal" }
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+
+[target."cfg(windows)".dependencies]
+sysinfo = "0.40.5"
+windows = { version = "0.101.0", features = ["Win32_Security_Cryptography", "Win32_Foundation"] }
