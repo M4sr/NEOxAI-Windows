@@ -1,0 +1,69 @@
+name: NEO x AI Windows
+
+# Build Windows resmi berjalan di CI Windows (runner windows-latest):
+# tes workspace (spike-kanal + neox-core), exe uji Fase 0, dan
+# installer NSIS Tauri Fase 1. Workflow ini hanya membangun artefak —
+# tidak mempublikasikan rilis. Publikasi GitHub Release tetap
+# keputusan manual pemilik.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "spike-kanal/**"
+      - "neox-core/**"
+      - "src-tauri/**"
+      - "src/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "src-tauri/Cargo.lock"
+      - ".github/workflows/windows.yml"
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pasang Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Tes workspace (spike-kanal + neox-core)
+        run: cargo test --workspace
+
+      - name: Build exe uji Fase 0
+        run: cargo build -p spike-kanal --release
+
+      - name: Unggah spike-kanal.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: spike-kanal-windows
+          path: target/release/spike-kanal.exe
+
+      - name: Pulihkan ikon aplikasi dari base64
+        shell: pwsh
+        run: |
+          # Ikon biner (png/ico/icns) disimpan sebagai teks .b64 di repo
+          # agar push snapshot teks tetap utuh; CI memulihkannya di sini
+          # sebelum bundling Tauri membutuhkannya.
+          Get-ChildItem "src-tauri/icons/*.b64" | ForEach-Object {
+            $out = $_.FullName -replace '\.b64$', ''
+            [System.IO.File]::WriteAllBytes($out, [System.Convert]::FromBase64String((Get-Content $_.FullName -Raw)))
+            Write-Host "Ikon dipulihkan: $out"
+          }
+
+      - name: Build installer Tauri (NSIS per-user)
+        working-directory: src-tauri
+        run: |
+          cargo install tauri-cli --version "^2" --locked
+          cargo tauri build
+
+      - name: Unggah installer NSIS
+        uses: actions/upload-artifact@v4
+        with:
+          name: neoxai-windows-nsis
+          path: src-tauri/target/release/bundle/nsis/*.exe
